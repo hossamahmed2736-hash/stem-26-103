@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambulance Detection - Model Training</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #667eea;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1f2937;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--dark);
+        }
+
+        .upload-zone {
+            border: 3px dashed #d1d5db;
+            border-radius: 15px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--primary);
+            background: #f3f4f6;
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--success);
+            background: #d1fae5;
+        }
+
+        .upload-zone i {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+
+        .image-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            aspect-ratio: 1;
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-item .remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #5568d3);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+        }
+
+        .progress-section {
+            margin-top: 1.5rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e5e7eb;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success), #059669);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .training-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .stat-box {
+            background: #f9fafb;
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .log-section {
+            background: #f9fafb;
+            padding: 1rem;
+            border-radius: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        .log-item {
+            padding: 0.3rem 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .model-section {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .model-architecture {
+            background: #f9fafb;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .layer-info {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem;
+            background: white;
+            margin-bottom: 0.5rem;
+            border-radius: 5px;
+        }
+
+        .test-section {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: #dbeafe;
+            border-radius: 10px;
+        }
+
+        .test-result {
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+        }
+
+        .accuracy-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 0.5rem;
+        }
+
+        .accuracy-high {
+            background: #d1fae5;
+            color: var(--success);
+        }
+
+        .accuracy-medium {
+            background: #fef3c7;
+            color: var(--warning);
+        }
+
+        .accuracy-low {
+            background: #fee2e2;
+            color: var(--danger);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="fas fa-brain"></i> Ambulance Detection Model Training</h1>
+            <p>Upload images to train a custom ambulance detection model using Transfer Learning</p>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Ambulance Images -->
+            <div class="card">
+                <h2><i class="fas fa-ambulance"></i> Ambulance Images</h2>
+                <div class="upload-zone" id="ambulanceUpload">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h3>Upload Ambulance Images</h3>
+                    <p>Click or drag images here</p>
+                    <input type="file" id="ambulanceInput" multiple accept="image/*">
+                </div>
+                <div class="image-grid" id="ambulanceGrid"></div>
+                <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
+                    <span>Count: <strong id="ambulanceCount">0</strong></span>
+                    <button class="btn btn-danger" id="clearAmbulance">
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Non-Ambulance Images -->
+            <div class="card">
+                <h2><i class="fas fa-car"></i> Other Vehicles Images</h2>
+                <div class="upload-zone" id="otherUpload">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h3>Upload Other Vehicle Images</h3>
+                    <p>Click or drag images here</p>
+                    <input type="file" id="otherInput" multiple accept="image/*">
+                </div>
+                <div class="image-grid" id="otherGrid"></div>
+                <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
+                    <span>Count: <strong id="otherCount">0</strong></span>
+                    <button class="btn btn-danger" id="clearOther">
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Training Section -->
+        <div class="card">
+            <h2><i class="fas fa-dumbbell"></i> Model Training</h2>
+            
+            <div class="training-stats">
+                <div class="stat-box">
+                    <div class="stat-label">Total Images</div>
+                    <div class="stat-value" id="totalImages">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Training Epoch</div>
+                    <div class="stat-value" id="currentEpoch">0/20</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Accuracy</div>
+                    <div class="stat-value" id="trainingAccuracy">0%</div>
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>Training Progress</h3>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill">0%</div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="trainBtn" disabled>
+                <i class="fas fa-play"></i> Start Training
+            </button>
+
+            <div class="log-section" id="trainingLog" style="margin-top: 1rem;">
+                <div class="log-item">System ready. Upload images to begin.</div>
+            </div>
+        </div>
+
+        <!-- Model Architecture -->
+        <div class="model-section">
+            <h2><i class="fas fa-network-wired"></i> Model Architecture</h2>
+            <p style="margin-bottom: 1rem; color: #6b7280;">
+                Using MobileNetV2 with Transfer Learning for efficient ambulance detection
+            </p>
+            
+            <div class="model-architecture">
+                <div class="layer-info">
+                    <span>Base Model:</span>
+                    <strong>MobileNetV2 (Pre-trained)</strong>
+                </div>
+                <div class="layer-info">
+                    <span>Input Shape:</span>
+                    <strong>224x224x3</strong>
+                </div>
+                <div class="layer-info">
+                    <span>Flatten Layer:</span>
+                    <strong>1280 units</strong>
+                </div>
+                <div class="layer-info">
+                    <span>Dense Layer:</span>
+                    <strong>128 units + ReLU</strong>
+                </div>
+                <div class="layer-info">
+                    <span>Dropout:</span>
+                    <strong>0.5</strong>
+                </div>
+                <div class="layer-info">
+                    <span>Output Layer:</span>
+                    <strong>2 units (Ambulance / Other)</strong>
+                </div>
+                <div class="layer-info">
+                    <span>Optimizer:</span>
+                    <strong>Adam</strong>
+                </div>
+                <div class="layer-info">
+                    <span>Loss Function:</span>
+                    <strong>Categorical Crossentropy</strong>
+                </div>
+            </div>
+
+            <button class="btn btn-success" id="saveModelBtn" disabled>
+                <i class="fas fa-save"></i> Save Trained Model
+            </button>
+
+            <button class="btn btn-primary" id="loadModelBtn" style="margin-top: 0.5rem;">
+                <i class="fas fa-upload"></i> Load Existing Model
+            </button>
+            <input type="file" id="modelFileInput" accept=".json" style="display: none;">
+        </div>
+
+        <!-- Test Section -->
+        <div class="test-section">
+            <h2><i class="fas fa-vial"></i> Test Trained Model</h2>
+            <p style="margin-bottom: 1rem;">Upload a test image to verify model accuracy</p>
+            
+            <input type="file" id="testImageInput" accept="image/*" style="display: none;">
+            <button class="btn btn-primary" id="testImageBtn" disabled>
+                <i class="fas fa-image"></i> Upload Test Image
+            </button>
+
+            <div class="test-result" id="testResult" style="display: none;">
+                <h3>Detection Result:</h3>
+                <img id="testImagePreview" style="max-width: 300px; border-radius: 10px; margin: 1rem 0;">
+                <div>
+                    <strong>Prediction:</strong> <span id="predictionLabel"></span>
+                    <span class="accuracy-badge" id="predictionAccuracy"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.2.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0"></script>
+    <script src="train-model.js"></script>
+</body>
+</html>
